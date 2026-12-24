@@ -1,4 +1,4 @@
-//===----------------------------------------------------------------------===//
+// ===----------------------------------------------------------------------===//
 //
 // This source file is part of the SwiftOpenAPIGenerator open source project
 //
@@ -10,36 +10,28 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 //
-//===----------------------------------------------------------------------===//
+// ===----------------------------------------------------------------------===//
 
-#if canImport(FoundationEssentials)
-public import FoundationEssentials
-#else
-public import Foundation
-#endif
+// Changed by rule-forks from the original. The changes are in the history of this repository.
+
 public import HTTPTypes
 
-/// OpenAPI document-agnostic HTTP client used by OpenAPI document-specific,
-/// generated clients to perform request serialization, middleware and transport
-/// invocation, and response deserialization.
-///
-/// Do not call this directly, only invoked by generated code.
+#if canImport(FoundationEssentials)
+    public import FoundationEssentials
+#else
+    public import Foundation
+#endif
+
 @_spi(Generated) public struct UniversalClient: Sendable {
 
-    /// The URL of the server, used as the base URL for requests made by the
-    /// client.
     public let serverURL: URL
 
-    /// A converter for encoding/decoding data.
     public let converter: Converter
 
-    /// A type capable of sending HTTP requests and receiving HTTP responses.
     public var transport: any ClientTransport
 
-    /// The middlewares to be invoked before the transport.
     public var middlewares: [any ClientMiddleware]
 
-    /// Internal initializer that takes an initialized `Converter`.
     internal init(
         serverURL: URL,
         converter: Converter,
@@ -52,7 +44,6 @@ public import HTTPTypes
         self.middlewares = middlewares
     }
 
-    /// Creates a new client.
     public init(
         serverURL: URL = .defaultOpenAPIServerURL,
         configuration: Configuration = .init(),
@@ -66,32 +57,20 @@ public import HTTPTypes
             middlewares: middlewares
         )
     }
+}
 
-    /// Performs the HTTP operation.
-    ///
-    /// Should only be called by generated code, not directly.
-    ///
-    /// An operation consists of three steps:
-    /// 1. Convert Input into an HTTP request.
-    /// 2. Invoke the `ClientTransport` to perform the HTTP call, wrapped by middlewares.
-    /// 3. Convert the HTTP response into Output.
-    ///
-    /// It wraps any thrown errors and attaches appropriate context.
-    ///
-    /// - Parameters:
-    ///   - input: Operation-specific input value.
-    ///   - operationID: The OpenAPI operation identifier.
-    ///   - serializer: Creates an HTTP request from the provided Input value.
-    ///   - deserializer: Creates an Output value from the provided HTTP response.
-    /// - Returns: The Output value produced by `deserializer`.
-    /// - Throws: An error if any part of the HTTP operation process fails.
-    public func send<OperationInput, OperationOutput>(
+extension UniversalClient {
+
+    @concurrent public func send<OperationInput, OperationOutput>(
         input: OperationInput,
         forOperation operationID: String,
         serializer: @Sendable (OperationInput) throws -> (HTTPRequest, HTTPBody?),
-        deserializer: @Sendable (HTTPResponse, HTTPBody?) async throws -> OperationOutput
+        deserializer: @Sendable @concurrent (HTTPResponse, HTTPBody?) async throws -> OperationOutput
     ) async throws -> OperationOutput where OperationInput: Sendable, OperationOutput: Sendable {
-        @Sendable func wrappingErrors<R>(work: () async throws -> R, mapError: (any Error) -> any Error) async throws
+        @concurrent @Sendable func wrappingErrors<R>(
+            work: @concurrent () async throws -> R,
+            mapError: (any Swift.Error) -> any Swift.Error
+        ) async throws
             -> R
         {
             do { return try await work() } catch let error as ClientError { throw error } catch {
@@ -105,8 +84,8 @@ public import HTTPTypes
             baseURL: URL? = nil,
             response: HTTPResponse? = nil,
             responseBody: HTTPBody? = nil,
-            error: any Error
-        ) -> any Error {
+            error: any Swift.Error
+        ) -> any Swift.Error {
             if var error = error as? ClientError {
                 error.request = error.request ?? request
                 error.requestBody = error.requestBody ?? requestBody
@@ -116,7 +95,7 @@ public import HTTPTypes
                 return error
             }
             let causeDescription: String
-            let underlyingError: any Error
+            let underlyingError: any Swift.Error
             if let runtimeError = error as? RuntimeError {
                 causeDescription = runtimeError.prettyDescription
                 underlyingError = runtimeError.underlyingError ?? error
@@ -136,14 +115,14 @@ public import HTTPTypes
                 underlyingError: underlyingError
             )
         }
-        let (request, requestBody): (HTTPRequest, HTTPBody?) = try await wrappingErrors {
+        let (request, requestBody): (HTTPRequest, HTTPBody?) = try await wrappingErrors { @concurrent in
             try serializer(input)
         } mapError: { error in
             makeError(error: error)
         }
-        var next: @Sendable (HTTPRequest, HTTPBody?, URL) async throws -> (HTTPResponse, HTTPBody?) = {
-            (_request, _body, _url) in
-            try await wrappingErrors {
+        var next: @Sendable @concurrent (HTTPRequest, HTTPBody?, URL) async throws -> (HTTPResponse, HTTPBody?) = {
+            @concurrent _request, _body, _url async throws in
+            try await wrappingErrors { @concurrent in
                 try await transport.send(_request, body: _body, baseURL: _url, operationID: operationID)
             } mapError: { error in
                 makeError(
@@ -156,8 +135,8 @@ public import HTTPTypes
         }
         for middleware in middlewares.reversed() {
             let tmp = next
-            next = { (_request, _body, _url) in
-                try await wrappingErrors {
+            next = { @concurrent _request, _body, _url async throws in
+                try await wrappingErrors { @concurrent in
                     try await middleware.intercept(
                         _request,
                         body: _body,
@@ -176,7 +155,7 @@ public import HTTPTypes
             }
         }
         let (response, responseBody): (HTTPResponse, HTTPBody?) = try await next(request, requestBody, baseURL)
-        return try await wrappingErrors {
+        return try await wrappingErrors { @concurrent in
             try await deserializer(response, responseBody)
         } mapError: { error in
             makeError(

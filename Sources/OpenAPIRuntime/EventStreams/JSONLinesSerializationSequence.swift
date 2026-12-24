@@ -1,4 +1,4 @@
-//===----------------------------------------------------------------------===//
+// ===----------------------------------------------------------------------===//
 //
 // This source file is part of the SwiftOpenAPIGenerator open source project
 //
@@ -10,47 +10,40 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 //
-//===----------------------------------------------------------------------===//
+// ===----------------------------------------------------------------------===//
+
+// Changed by rule-forks from the original. The changes are in the history of this repository.
 
 #if canImport(FoundationEssentials)
-public import FoundationEssentials
+    public import FoundationEssentials
 #else
-public import Foundation
+    public import Foundation
 #endif
 
-/// A sequence that serializes lines by concatenating them using the JSON Lines format.
 public struct JSONLinesSerializationSequence<Upstream: AsyncSequence & Sendable>: Sendable
 where Upstream.Element == ArraySlice<UInt8> {
 
-    /// The upstream sequence.
     private let upstream: Upstream
 
-    /// Creates a new sequence.
-    /// - Parameter upstream: The upstream sequence of lines.
     public init(upstream: Upstream) { self.upstream = upstream }
 }
 
 extension JSONLinesSerializationSequence: AsyncSequence {
 
-    /// The type of element produced by this asynchronous sequence.
     public typealias Element = ArraySlice<UInt8>
 
-    /// The iterator of `JSONLinesSerializationSequence`.
     public struct Iterator<UpstreamIterator: AsyncIteratorProtocol>: AsyncIteratorProtocol
     where UpstreamIterator.Element == Element {
 
-        /// The upstream iterator of lines.
         var upstream: UpstreamIterator
 
-        /// The state machine of the iterator.
         var stateMachine: StateMachine = .init()
 
-        /// Asynchronously advances to the next element and returns it, or ends the
-        /// sequence if there is no next element.
-        public mutating func next() async throws -> ArraySlice<UInt8>? {
+        @concurrent public mutating func next() async throws -> ArraySlice<UInt8>? {
             while true {
                 switch stateMachine.next() {
                 case .returnNil: return nil
+
                 case .needsMore:
                     let value = try await upstream.next()
                     switch stateMachine.receivedValue(value) {
@@ -62,8 +55,6 @@ extension JSONLinesSerializationSequence: AsyncSequence {
         }
     }
 
-    /// Creates the asynchronous iterator that produces elements of this
-    /// asynchronous sequence.
     public func makeAsyncIterator() -> Iterator<Upstream.AsyncIterator> {
         Iterator(upstream: upstream.makeAsyncIterator())
     }
@@ -73,9 +64,6 @@ extension JSONLinesSerializationSequence: AsyncSequence {
 
 extension AsyncSequence where Element: Encodable & Sendable, Self: Sendable {
 
-    /// Returns another sequence that encodes the events using the provided encoder into JSON Lines.
-    /// - Parameter encoder: The JSON encoder to use.
-    /// - Returns: A sequence that provides the serialized JSON Lines.
     public func asEncodedJSONLines(
         encoder: JSONEncoder = {
             let encoder = JSONEncoder()
@@ -83,43 +71,32 @@ extension AsyncSequence where Element: Encodable & Sendable, Self: Sendable {
             return encoder
         }()
     ) -> JSONLinesSerializationSequence<AsyncThrowingMapSequence<Self, ArraySlice<UInt8>>> {
-        .init(upstream: map { event in try ArraySlice(encoder.encode(event)) })
+        .init(upstream: map { @concurrent event in try ArraySlice(encoder.encode(event)) })
     }
 }
 
 extension JSONLinesSerializationSequence.Iterator {
 
-    /// A state machine representing the JSON Lines serializer.
     struct StateMachine {
 
-        /// The possible states of the state machine.
         enum State {
 
-            /// Is emitting serialized JSON Lines events.
             case running
 
-            /// Finished, the terminal state.
             case finished
         }
 
-        /// The current state of the state machine.
         private(set) var state: State
 
-        /// Creates a new state machine.
         init() { self.state = .running }
 
-        /// An action returned by the `next` method.
         enum NextAction {
 
-            /// Return nil to the caller, no more bytes.
             case returnNil
 
-            /// Needs more bytes.
             case needsMore
         }
 
-        /// Read the next byte chunk serialized from upstream lines.
-        /// - Returns: An action to perform.
         mutating func next() -> NextAction {
             switch state {
             case .running: return .needsMore
@@ -127,30 +104,24 @@ extension JSONLinesSerializationSequence.Iterator {
             }
         }
 
-        /// An action returned by the `receivedValue` method.
         enum ReceivedValueAction {
 
-            /// Return nil to the caller, no more bytes.
             case returnNil
 
-            /// Emit the provided bytes.
             case emitBytes(ArraySlice<UInt8>)
         }
 
-        /// Ingest the provided line.
-        /// - Parameter value: A new line. If `nil`, then the source of line is finished.
-        /// - Returns: An action to perform.
         mutating func receivedValue(_ value: ArraySlice<UInt8>?) -> ReceivedValueAction {
             switch state {
             case .running:
-                if let value {
-                    var buffer = value
-                    buffer.append(ASCII.lf)
-                    return .emitBytes(ArraySlice(buffer))
-                } else {
+                guard let value else {
                     state = .finished
                     return .returnNil
                 }
+                var buffer = value
+                buffer.append(ASCII.lf)
+                return .emitBytes(ArraySlice(buffer))
+
             case .finished: preconditionFailure("Invalid state")
             }
         }
