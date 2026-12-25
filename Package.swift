@@ -26,7 +26,6 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/ownership", branch: "main"),
         .package(url: "https://github.com/rule-codes/stream", branch: "main"),
         .package(url: "https://github.com/rule-forks/apple-swift-http-types", branch: "main"),
-        .package(url: "https://github.com/rule-codes/product", branch: "main", traits: ["Macro"]),
     ],
     targets: [
         .target(
@@ -39,7 +38,6 @@ let package = Package(
                 .product(name: "Lock", package: "lock"),
                 .product(name: "Ownership", package: "ownership"),
                 .product(name: "Stream", package: "stream"),
-                .product(name: "Product Macro", package: "product"),
             ]
         ),
         .testTarget(
