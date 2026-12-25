@@ -3,7 +3,7 @@
 import PackageDescription
 
 let package = Package(
-    name: "apple-swift-openapi-runtime",
+    name: "swift-openapi-runtime",
     platforms: [
         .macOS(.v27),
         .iOS(.v27),
@@ -25,14 +25,14 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/lock", branch: "main"),
         .package(url: "https://github.com/rule-codes/ownership", branch: "main"),
         .package(url: "https://github.com/rule-codes/stream", branch: "main"),
-        .package(url: "https://github.com/rule-forks/apple-swift-http-types", branch: "main"),
+        .package(url: "https://github.com/rule-forks/swift-http-types", branch: "main"),
     ],
     targets: [
         .target(
             name: "OpenAPIRuntime",
             dependencies: [
                 .product(name: "Byte", package: "byte"),
-                .product(name: "HTTPTypes", package: "apple-swift-http-types"),
+                .product(name: "HTTPTypes", package: "swift-http-types"),
                 .product(name: "IETF RFC 3986", package: "ietf-rfc-3986"),
                 .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
                 .product(name: "Lock", package: "lock"),

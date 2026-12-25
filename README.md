@@ -1,4 +1,4 @@
-# apple-swift-openapi-runtime
+# swift-openapi-runtime
 
 Building this package gives a work under the AGPL 3.0 (`LICENSE`) or under rule.codes' commercial licence, sold at https://rule.codes.
 
@@ -10,7 +10,7 @@ Code that is written or generated against Apple's library builds against this on
 
 | Apple's name | What gives it here |
 |---|---|
-| `HTTPRequest`, `HTTPResponse`, `HTTPFields` in the API | the fork [apple-swift-http-types](https://github.com/rule-forks/apple-swift-http-types), over rule.codes' [ietf-rfc-9110](https://github.com/rule-codes/ietf-rfc-9110) |
+| `HTTPRequest`, `HTTPResponse`, `HTTPFields` in the API | the fork [swift-http-types](https://github.com/rule-forks/swift-http-types), over rule.codes' [ietf-rfc-9110](https://github.com/rule-codes/ietf-rfc-9110) |
 | `JSONLinesDeserializationSequence`, `JSONSequenceDeserializationSequence` | `Stream.Parts` of rule.codes' [stream](https://github.com/rule-codes/stream), which splits the bytes. That empty lines are kept, and that a sequence must begin with a record separator, are Apple's choices |
 | Percent-encoding in paths, queries and forms | rule.codes' [ietf-rfc-3986](https://github.com/rule-codes/ietf-rfc-3986) |
 | Which bytes the name of a part's header field may hold | the token rule of rule.codes' [ietf-rfc-9110](https://github.com/rule-codes/ietf-rfc-9110) |
@@ -28,8 +28,8 @@ Code that is written or generated against Apple's library builds against this on
 .product(name: "OpenAPIRuntime", package: "swift-openapi-runtime")
 
 // This fork
-.package(url: "https://github.com/rule-forks/apple-swift-openapi-runtime", branch: "main")
-.product(name: "OpenAPIRuntime", package: "apple-swift-openapi-runtime")
+.package(url: "https://github.com/rule-forks/swift-openapi-runtime", branch: "main")
+.product(name: "OpenAPIRuntime", package: "swift-openapi-runtime")
 ```
 
 On Apple platforms the manifest also declares at least version 27 for each platform it builds for, because this package does:
@@ -41,8 +41,8 @@ platforms: [.macOS("27.0"), .iOS("27.0")]
 SwiftPM names a package by the last part of its URL, so the `package:` name changes in every product the manifest takes from it. A transport such as Apple's swift-openapi-urlsession takes Apple's runtime and Apple's swift-http-types. The root package then sets two mirrors, and SwiftPM fetches the forks in their place:
 
 ```sh
-swift package config set-mirror --original https://github.com/apple/swift-openapi-runtime --mirror https://github.com/rule-forks/apple-swift-openapi-runtime
-swift package config set-mirror --original https://github.com/apple/swift-http-types --mirror https://github.com/rule-forks/apple-swift-http-types
+swift package config set-mirror --original https://github.com/apple/swift-openapi-runtime --mirror https://github.com/rule-forks/swift-openapi-runtime
+swift package config set-mirror --original https://github.com/apple/swift-http-types --mirror https://github.com/rule-forks/swift-http-types
 ```
 
 A dependency that names a version of the upstream then takes this fork's `main` as well, because the root package names that branch. A scratch app on Linux with Swift 6.4.4 proved the dependency, product and mirror lines on 24 December 2026: with swift-openapi-generator 1.14.4 and swift-openapi-urlsession 1.4.0, its generated client and server build and give the same output over Apple's package and over this fork.
