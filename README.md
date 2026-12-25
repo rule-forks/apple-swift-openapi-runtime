@@ -38,14 +38,14 @@ On Apple platforms the manifest also declares at least version 27 for each platf
 platforms: [.macOS("27.0"), .iOS("27.0")]
 ```
 
-SwiftPM names a package by the last part of its URL, so the `package:` name changes in every product the manifest takes from it. A transport such as Apple's swift-openapi-urlsession takes Apple's runtime and Apple's swift-http-types. The root package then sets two mirrors, and SwiftPM fetches the forks in their place:
+SwiftPM names a package by the last part of its URL, which is the upstream's name here, so the `package:` names stay. A transport such as Apple's swift-openapi-urlsession takes Apple's runtime and Apple's swift-http-types. The root package then sets two mirrors, and SwiftPM fetches the forks in their place:
 
 ```sh
 swift package config set-mirror --original https://github.com/apple/swift-openapi-runtime --mirror https://github.com/rule-forks/swift-openapi-runtime
 swift package config set-mirror --original https://github.com/apple/swift-http-types --mirror https://github.com/rule-forks/swift-http-types
 ```
 
-A dependency that names a version of the upstream then takes this fork's `main` as well, because the root package names that branch. A scratch app on Linux with Swift 6.4.4 proved the dependency, product and mirror lines on 24 December 2026: with swift-openapi-generator 1.14.4 and swift-openapi-urlsession 1.4.0, its generated client and server build and give the same output over Apple's package and over this fork.
+A dependency that names a version of the upstream then takes this fork's `main` as well, because the root package names that branch. A scratch package on Linux with Swift 6.4.4 that also takes swift-openapi-urlsession 1.4.0 proved these lines on 25 December 2026: with the mirrors it builds and runs, and without them SwiftPM fails to check out swift-http-types.
 
 Name the branch `main`: there are no version tags until rule.codes' packages have theirs. It builds with Swift 6.4 for Linux and for macOS, iOS, tvOS, watchOS and visionOS 27.
 
