@@ -56,16 +56,6 @@ extension HTTPField.Name {
     }
 }
 
-extension HTTPRequest {
-
-    var requiredPath: Substring {
-        get throws {
-            guard let path else { throw RuntimeError.pathUnset }
-            return path[...]
-        }
-    }
-}
-
 enum URICoderLocation {
 
     case path
@@ -283,7 +273,7 @@ extension Converter {
         )
         let escapedUriSnippet = try convert(value, resolvedStyle, resolvedExplode)
 
-        let pathAndAll = try request.requiredPath
+        guard let pathAndAll = request.path?[...] else { throw RuntimeError.pathUnset }
 
         let fragmentStart = pathAndAll.firstIndex(of: "#") ?? pathAndAll.endIndex
         let fragment = pathAndAll[fragmentStart..<pathAndAll.endIndex]
@@ -343,11 +333,11 @@ extension Converter {
     func setRequiredRequestBody<T>(
         _ value: T,
         headerFields: inout HTTPFields,
-        contentType: String,
+        contentType: HTTPField,
         convert: (T) throws -> HTTPBody
     ) rethrows -> HTTPBody {
         let body = try convert(value)
-        headerFields[.contentType] = contentType
+        headerFields[fields: .contentType] = [contentType]
         if case .known(let length) = body.length { headerFields[.contentLength] = String(length) }
         return body
     }
@@ -355,7 +345,7 @@ extension Converter {
     func setOptionalRequestBody<T>(
         _ value: T?,
         headerFields: inout HTTPFields,
-        contentType: String,
+        contentType: HTTPField,
         convert: (T) throws -> HTTPBody
     ) rethrows -> HTTPBody? {
         guard let value else { return nil }
@@ -441,11 +431,11 @@ extension Converter {
     func setResponseBody<T>(
         _ value: T,
         headerFields: inout HTTPFields,
-        contentType: String,
+        contentType: HTTPField,
         convert: (T) throws -> HTTPBody
     ) rethrows -> HTTPBody {
         let body = try convert(value)
-        headerFields[.contentType] = contentType
+        headerFields[fields: .contentType] = [contentType]
         if case .known(let length) = body.length { headerFields[.contentLength] = String(length) }
         return body
     }

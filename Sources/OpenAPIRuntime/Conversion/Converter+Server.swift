@@ -285,7 +285,7 @@ extension Converter {
         try setResponseBody(
             value,
             headerFields: &headerFields,
-            contentType: contentType,
+            contentType: HTTPField(name: .contentType, value: contentType),
             convert: convertBodyCodableToJSON
         )
     }
@@ -299,7 +299,7 @@ extension Converter {
         try setResponseBody(
             value,
             headerFields: &headerFields,
-            contentType: contentType,
+            contentType: HTTPField(name: .contentType, value: contentType),
             convert: convertBodyCodableToXML
         )
     }
@@ -310,7 +310,14 @@ extension Converter {
         contentType: String
     ) throws
         -> HTTPBody
-    { setResponseBody(value, headerFields: &headerFields, contentType: contentType, convert: { $0 }) }
+    {
+        setResponseBody(
+            value,
+            headerFields: &headerFields,
+            contentType: HTTPField(name: .contentType, value: contentType),
+            convert: { $0 }
+        )
+    }
 
     public func setResponseBodyAsMultipart<Part: Sendable>(
         _ value: MultipartBody<Part>,
@@ -328,7 +335,7 @@ extension Converter {
         return setResponseBody(
             value,
             headerFields: &headerFields,
-            contentType: contentTypeWithBoundary,
+            contentType: HTTPField(name: .contentType, value: contentTypeWithBoundary),
             convert: { value in
                 convertMultipartToBytes(
                     value,

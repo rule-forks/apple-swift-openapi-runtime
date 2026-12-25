@@ -85,7 +85,7 @@ extension Converter {
         try setOptionalRequestBody(
             value,
             headerFields: &headerFields,
-            contentType: contentType,
+            contentType: HTTPField(name: .contentType, value: contentType),
             convert: convertBodyCodableToJSON
         )
     }
@@ -98,7 +98,7 @@ extension Converter {
         try setRequiredRequestBody(
             value,
             headerFields: &headerFields,
-            contentType: contentType,
+            contentType: HTTPField(name: .contentType, value: contentType),
             convert: convertBodyCodableToJSON
         )
     }
@@ -110,7 +110,7 @@ extension Converter {
         try setOptionalRequestBody(
             value,
             headerFields: &headerFields,
-            contentType: contentType,
+            contentType: HTTPField(name: .contentType, value: contentType),
             convert: convertBodyCodableToXML
         )
     }
@@ -122,7 +122,7 @@ extension Converter {
         try setRequiredRequestBody(
             value,
             headerFields: &headerFields,
-            contentType: contentType,
+            contentType: HTTPField(name: .contentType, value: contentType),
             convert: convertBodyCodableToXML
         )
     }
@@ -133,7 +133,14 @@ extension Converter {
         contentType: String
     )
         throws -> HTTPBody?
-    { setOptionalRequestBody(value, headerFields: &headerFields, contentType: contentType, convert: { $0 }) }
+    {
+        setOptionalRequestBody(
+            value,
+            headerFields: &headerFields,
+            contentType: HTTPField(name: .contentType, value: contentType),
+            convert: { $0 }
+        )
+    }
 
     public func setRequiredRequestBodyAsBinary(
         _ value: HTTPBody,
@@ -141,7 +148,14 @@ extension Converter {
         contentType: String
     )
         throws -> HTTPBody
-    { setRequiredRequestBody(value, headerFields: &headerFields, contentType: contentType, convert: { $0 }) }
+    {
+        setRequiredRequestBody(
+            value,
+            headerFields: &headerFields,
+            contentType: HTTPField(name: .contentType, value: contentType),
+            convert: { $0 }
+        )
+    }
 
     public func setOptionalRequestBodyAsURLEncodedForm<T: Encodable>(
         _ value: T,
@@ -151,7 +165,7 @@ extension Converter {
         try setOptionalRequestBody(
             value,
             headerFields: &headerFields,
-            contentType: contentType,
+            contentType: HTTPField(name: .contentType, value: contentType),
             convert: convertBodyCodableToURLFormData
         )
     }
@@ -164,7 +178,7 @@ extension Converter {
         try setRequiredRequestBody(
             value,
             headerFields: &headerFields,
-            contentType: contentType,
+            contentType: HTTPField(name: .contentType, value: contentType),
             convert: convertBodyCodableToURLFormData
         )
     }
@@ -185,7 +199,7 @@ extension Converter {
         return setRequiredRequestBody(
             value,
             headerFields: &headerFields,
-            contentType: contentTypeWithBoundary,
+            contentType: HTTPField(name: .contentType, value: contentTypeWithBoundary),
             convert: { value in
                 convertMultipartToBytes(
                     value,
