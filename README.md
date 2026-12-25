@@ -53,6 +53,8 @@ The trait `FullFoundation` is on by default, as in Apple's package.
 
 The fork's own tests, in `Fork Tests`, cover what Apple's tests do not reach: JSON Lines and JSON sequences cut at every byte, percent-encoding of every ASCII character, malformed percent-encoding, and copies of a box. They pass against Apple's 1.13.4 too.
 
+`Tests/Same Input` gives Apple's library and this one the same input, made from a seed, through the parts that rule.codes' packages give here: percent-encoding in paths, queries, header fields and forms, the splitting of JSON Lines and JSON sequences, and the names of multipart header fields. `rule codes fork input` runs it.
+
 No rule.codes package depends on this one.
 
 ## License
