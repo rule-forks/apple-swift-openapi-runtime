@@ -47,6 +47,8 @@ swift package config set-mirror --original https://github.com/apple/swift-http-t
 
 A dependency that names a version of the upstream then takes this fork's `main` as well, because the root package names that branch. A scratch package on Linux with Swift 6.4.4 that also takes swift-openapi-urlsession 1.4.0 proved these lines on 25 December 2026: with the mirrors it builds and runs, and without them SwiftPM fails to check out swift-http-types.
 
+On Apple platforms a mirror helps only where the package that takes the original declares version 27 too: SwiftPM refuses a package that depends on one with a higher minimum version than its own. Most libraries declare a lower one, and such a library needs a fork of its own before it can stand beside this one there. Linux has no such limit.
+
 Name the branch `main`: there are no version tags until rule.codes' packages have theirs. It builds with Swift 6.4 for Linux and for macOS, iOS, tvOS, watchOS and visionOS 27.
 
 The trait `FullFoundation` is on by default, as in Apple's package.
